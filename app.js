@@ -22,15 +22,11 @@
   // ---------- Text ----------
   const I18N = {
     et: {
-      tagline: 'Lumikatte paksus Eesti ilmajaamades',
+      tagline: 'Lumikatte paksus ilmajaamades',
       measured: 'Mõõdetud',
       deepest: 'Kõige paksem',
       average: 'Keskmine',
-      ofStations: 'jaamade põhjal',
       change24: 'Muutus 24h jooksul',
-      snowed: 'lund juurde',
-      melted: 'lund vähemaks',
-      unchanged: 'muutuseta',
       noChangeData: 'võrdlusandmed puuduvad',
       change: 'muutus 24h',
       loading: 'Laen andmeid…',
@@ -57,15 +53,11 @@
       cm: 'cm',
     },
     en: {
-      tagline: 'Snow depth at Estonian weather stations',
+      tagline: 'Snow depth at weather stations',
       measured: 'Measured',
       deepest: 'Deepest',
       average: 'Average',
-      ofStations: 'across stations',
       change24: 'Change in 24h',
-      snowed: 'more snow',
-      melted: 'snow melted',
-      unchanged: 'no change',
       noChangeData: 'no comparison data',
       change: '24h change',
       loading: 'Loading data…',
@@ -746,7 +738,7 @@
         const cls = deltaClass(md);
         cd.classList.add(cls);
         cd.append(el('span', 'arrow', cls === 'up' ? '\u25B2' : cls === 'down' ? '\u25BC' : ''), document.createTextNode(fmtDelta(md)), Object.assign(el('small'), { textContent: 'cm' }));
-        $('chip-delta-sub').textContent = T(cls === 'up' ? 'snowed' : cls === 'down' ? 'melted' : 'unchanged');
+        $('chip-delta-sub').textContent = '';
       } else {
         cd.textContent = '–';
         $('chip-delta-sub').textContent = T('noChangeData');
