@@ -87,8 +87,7 @@ h1 { margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; font
   padding: 6px 12px; border-radius: 999px; cursor: pointer; min-height: 32px;
 }
 .lang button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
-.lang button:focus-visible, .zoom-ctl button:focus-visible, .stations button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
+.lang button:focus-visible, 
 /* Status */
 .status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; }
 .obs { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -136,15 +135,7 @@ h1 { margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; font
 #map .st-name { font-size: 12.5px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--halo); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
 #map .st.active .st-pill { stroke: var(--accent); stroke-width: 2.5; }
 #map .st.active .st-dot { stroke: var(--accent); stroke-width: 3; }
-#map .probe { fill: none; stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
 
-.zoom-ctl { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; }
-.zoom-ctl button {
-  width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line);
-  background: var(--surface); color: var(--ink); font: 600 20px/1 system-ui, sans-serif;
-  box-shadow: var(--shadow); cursor: pointer; display: grid; place-items: center; padding: 0;
-}
-.zoom-ctl svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .tip {
   position: absolute; z-index: 5; pointer-events: none;
@@ -157,6 +148,7 @@ h1 { margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; font
 .tip .t-val { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
 .tip .t-sw { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); flex: none; }
 .tip .t-sub { color: var(--ink-2); font-size: 12px; }
+.tip .delta { font-weight: 700; }
 
 .loading {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -177,40 +169,12 @@ h1 { margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; font
 .legend-cap { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
 .legend-cap span:first-child { color: var(--ink); font-weight: 600; }
 
-/* Station list */
-.list-card { margin-top: 14px; padding: 16px 18px 12px; }
-.list-card h2 { font-size: 16px; margin: 0 0 8px; letter-spacing: -0.01em; }
-.stations { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 28px; }
-.stations li { break-inside: avoid; }
-.stations button {
-  appearance: none; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left;
-  display: grid; grid-template-columns: minmax(0, 9.5em) 1fr 3.6em 3.2em; align-items: center; gap: 10px;
-  padding: 9px 6px; border-radius: 10px; cursor: pointer; min-height: 44px;
-  border-bottom: 1px solid var(--line);
-}
-.stations li:last-child button { border-bottom-color: transparent; }
-.stations button:hover, .stations button.active { background: var(--accent-soft); }
-.s-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.s-name small { display: block; font-weight: 500; color: var(--ink-3); font-size: 12px; }
-.s-track { height: 8px; background: var(--sea); border-radius: 4px; overflow: hidden; }
-.s-bar { display: block; height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
-.s-val { text-align: right; font-weight: 700; }
-.s-val small { font-weight: 500; color: var(--ink-2); }
-.s-delta { text-align: right; font-weight: 650; font-size: 14px; }
-.s-delta.none { color: var(--ink-3); }
-.list-head { display: flex; align-items: baseline; justify-content: space-between; }
-.list-col { font-size: 12.5px; color: var(--ink-3); }
-.tip .delta { font-weight: 700; }
-.missing { margin: 10px 6px 4px; color: var(--ink-3); font-size: 13px; }
 
 /* Footer */
 .foot { margin-top: 18px; color: var(--ink-3); font-size: 12.5px; padding: 0 4px; }
 .foot p { margin: 4px 0; }
 .foot a { color: var(--ink-2); }
 
-@media (max-width: 760px) {
-  .stations { columns: 1; }
-}
 @media (max-width: 900px) and (min-width: 561px) {
   .top { flex-wrap: wrap; }
   .status { order: 3; width: 100%; justify-content: flex-start; }
@@ -224,7 +188,6 @@ h1 { margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; font
   .status { order: 3; width: 100%; justify-content: flex-start; }
   .obs-label { font-size: 13px; }
   .obs-time { font-size: 15px; }
-  .stations button { grid-template-columns: minmax(0, 1fr) 4.5em 3.6em 3em; gap: 8px; }
   .brand-mark { width: 36px; height: 36px; }
   .tagline { font-size: 13px; }
   .chips { gap: 8px; }
@@ -233,8 +196,5 @@ h1 { margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; font
   .chip-value { font-size: 21px; }
   .chip-value small { font-size: 13px; }
   .chip-sub { font-size: 12px; }
-  .zoom-ctl { left: 8px; top: 8px; gap: 5px; }
-  .zoom-ctl button { width: 32px; height: 32px; font-size: 18px; }
-  .legend { padding: 10px 14px 12px; }
-  .list-card { padding: 14px 12px 8px; }
+      .legend { padding: 10px 14px 12px; }
 }

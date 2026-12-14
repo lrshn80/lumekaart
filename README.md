@@ -15,7 +15,7 @@ A single-page snow depth map of Estonia (in Estonian and English), built on open
 
 | Case | Handling |
 |---|---|
-| `vaartus` is `null`, empty, not a number or negative | Missing. The station is left off the map and listed under "Andmed puuduvad". |
+| `vaartus` is `null`, empty, not a number or negative | Missing. The station is left off the map and listed under "Andmed puuduvad" in the footer. |
 | `vaartus = 0` | Real zero, meaning no snow. Shown as 0 cm. |
 | A station's newest reading is more than 1 day older than the newest reading overall | Left out (`MAX_LAG_DAYS`). |
 | A station's newest reading is exactly 1 day older than the newest reading overall | Shown with a dashed outline and a "previous day reading" note. |

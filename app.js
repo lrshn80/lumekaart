@@ -25,7 +25,6 @@
       average: 'Keskmine',
       ofStations: 'jaamade põhjal',
       change24: 'Muutus 24h jooksul',
-      col24: 'Viimane näit ja muutus 24h jooksul, cm',
       snowed: 'lund juurde',
       melted: 'lund vähemaks',
       unchanged: 'muutuseta',
@@ -39,7 +38,6 @@
       mapSource: 'Kaardi kontuur: Natural Earth.',
       rules: 'Ilma väärtuseta jaamu kaardil ei näidata. Jaama näit jäetakse välja, kui see on uusimast mõõtmisest rohkem kui ööpäeva vanem. 0 cm tähendab, et lund pole. Muutus 24h jooksul on kahe järjestikuse hommikuse mõõtmise vahe.',
       mapTitle: 'Lumikatte paksuse kaart',
-      zoomIn: 'Suurenda', zoomOut: 'Vähenda', zoomReset: 'Algvaade',
       summary: 'Kokkuvõte',
       at: 'kell',
       noSnow: 'lund pole',
@@ -47,13 +45,10 @@
       nMore: (n) => `+${n}`,
       prevDay: 'eelmise päeva näit',
       missing: 'Andmed puuduvad: ',
-      estimate: 'hinnang',
-      estimateSub: 'interpoleeritud lähimate jaamade põhjal',
       measuredAt: 'mõõdetud',
       stale: 'Andmed on vanemad kui ööpäev',
       offline: 'Andmeid ei õnnestunud uuendada, näitan viimati laaditud seisu',
       noData: 'Andmed puuduvad',
-      checked: (t) => `Viimati kontrollitud ${t}. Leht uueneb iga tunni järel.`,
       cm: 'cm',
     },
     en: {
@@ -63,7 +58,6 @@
       average: 'Average',
       ofStations: 'across stations',
       change24: 'Change in 24h',
-      col24: 'Latest reading and 24h change, cm',
       snowed: 'more snow',
       melted: 'snow melted',
       unchanged: 'no change',
@@ -77,7 +71,6 @@
       mapSource: 'Outline: Natural Earth.',
       rules: 'Stations without a value are not shown. A station is left out if its reading is more than one day older than the newest measurement. 0 cm means no snow. The 24h change is the difference between two consecutive morning measurements.',
       mapTitle: 'Snow depth map',
-      zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset view',
       summary: 'Summary',
       at: '',
       noSnow: 'no snow',
@@ -85,13 +78,10 @@
       nMore: (n) => `+${n}`,
       prevDay: 'previous day reading',
       missing: 'No current data: ',
-      estimate: 'estimate',
-      estimateSub: 'interpolated from nearby stations',
       measuredAt: 'measured',
       stale: 'Data is more than a day old',
       offline: 'Could not refresh, showing the last loaded data',
       noData: 'No data available',
-      checked: (t) => `Last checked ${t}. Refreshes every hour.`,
       cm: 'cm',
     },
   };
@@ -135,9 +125,9 @@
     if (r === 0) return '±0';
     return (r > 0 ? '+' : '\u2212') + fmtNum(Math.abs(r));
   };
+  const deltaArrow = (v) => { const c = deltaClass(v); return c === 'up' ? '\u25B2 ' : c === 'down' ? '\u25BC ' : ''; };
   const deltaClass = (v) => { const r = Math.round(v * 10) / 10; return r > 0 ? 'up' : r < 0 ? 'down' : 'flat'; };
   const fmtShortDay = (k) => new Intl.DateTimeFormat(locale(), { timeZone: 'UTC', day: 'numeric', month: lang === 'et' ? 'numeric' : 'short' }).format(new Date(k * DAY));
-  const fmtClock = (d) => new Intl.DateTimeFormat(locale(), { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(d);
 
   // ---------- DOM ----------
   const $ = (id) => document.getElementById(id);
@@ -149,9 +139,9 @@
   let geo = null, projection = null, H0 = 0, pxPerKm = 1;
   let model = null;        // processed data
   let surface = null;      // { values, nx, ny, dmax, color, labels }
-  let s = 1;               // base -> screen scale at zoom 1
-  let zt = d3.zoomIdentity;
-  let pinned = null;       // { kind: 'station', st } | { kind: 'point', bx, by }
+  let s = 1;               // base -> screen scale
+  const zt = d3.zoomIdentity; // fixed view (no zoom)
+  let pinned = null;       // { st } of the station whose popup is open
   let activeCode = null;
   let lastFetch = 0;
   let offline = false;
@@ -267,7 +257,7 @@
     }
     renderText();
     drawOverlay();
-    renderList();
+    renderMissing();
     renderLegend();
   }
 
@@ -347,7 +337,6 @@
   }
 
   let interp = null;
-  const estimateAt = (x, y) => interp(x, y);
 
   function domainMax() {
     const mx = d3.max(model.stations, (d) => d.value) || 0;
@@ -445,7 +434,6 @@
   const FONT_FAMILY = getComputedStyle(document.body).fontFamily;
 
   function toScreen(x, y) { return [zt.x + zt.k * s * x, zt.y + zt.k * s * y]; }
-  function toBase(sx, sy) { return [(sx - zt.x) / (zt.k * s), (sy - zt.y) / (zt.k * s)]; }
 
   function overlaps(b, boxes) {
     for (const o of boxes) if (b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0) return true;
@@ -459,13 +447,9 @@
     const boxes = [];
     const pillFont = `700 12.5px ${FONT_FAMILY}`;
     const nameFont = `600 12.5px ${FONT_FAMILY}`;
-    const showNames = cw * zt.k >= 600;
+    const showNames = cw >= 600;
     const P = pts().map((p) => { const [sx, sy] = toScreen(p.x, p.y); return { ...p, sx, sy }; })
       .filter((p) => p.sx > -20 && p.sx < cw + 20 && p.sy > -20 && p.sy < ch + 20);
-
-    // Keep labels away from the zoom buttons
-    const zc = document.querySelector('.zoom-ctl');
-    if (zc) boxes.push({ x0: zc.offsetLeft - 4, x1: zc.offsetLeft + zc.offsetWidth + 4, y0: zc.offsetTop - 4, y1: zc.offsetTop + zc.offsetHeight + 4, reserved: true });
 
     // Pass 1: value pills (fall back to a dot when crowded)
     const placed = [];
@@ -544,14 +528,10 @@
       }
       g.on('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && !pinned) showStationTip(p.d, false); })
         .on('pointerleave', (ev) => { if (ev.pointerType === 'mouse' && !pinned) hideTip(); })
-        .on('click', (ev) => { ev.stopPropagation(); selectStation(p.d.code, false); })
-        .on('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectStation(p.d.code, false); } });
+        .on('click', (ev) => { ev.stopPropagation(); selectStation(p.d.code); })
+        .on('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectStation(p.d.code); } });
     }
 
-    if (pinned && pinned.kind === 'point') {
-      const [sx, sy] = toScreen(pinned.bx, pinned.by);
-      gOverlay.append('circle').attr('class', 'probe').attr('cx', sx).attr('cy', sy).attr('r', 5);
-    }
     if (pinned) positionTip();
   }
 
@@ -570,23 +550,10 @@
     if (d.value === 0) tip.append(el('div', 't-sub', T('noSnow')));
     if (d.delta !== null) {
       const dl = el('div', 't-sub');
-      dl.append(document.createTextNode(`${T('change')}: `), el('span', `delta ${deltaClass(d.delta)}`, `${fmtDelta(d.delta)} cm`));
+      dl.append(document.createTextNode(`${T('change')}: `), el('span', `delta ${deltaClass(d.delta)}`, `${deltaArrow(d.delta)}${fmtDelta(d.delta)} cm`));
       tip.append(dl);
     }
     if (d.prev) tip.append(el('div', 't-sub', `${T('prevDay')} (${fmtShortDay(d.day)})`));
-    tip.classList.toggle('pinned', !!pin);
-    tip.hidden = false;
-    positionTip();
-  }
-
-  function showPointTip(bx, by, pin) {
-    const r = estimateAt(bx, by);
-    tipAnchor = [bx, by];
-    tip.innerHTML = '';
-    const val = el('div', 't-val');
-    const sw = el('span', 't-sw'); sw.style.background = surface.color(r.v);
-    val.append(sw, document.createTextNode(`≈ ${fmtNum(Math.round(r.v))} cm`));
-    tip.append(el('div', 't-name', T('estimate')), val, el('div', 't-sub', T('estimateSub')));
     tip.classList.toggle('pinned', !!pin);
     tip.hidden = false;
     positionTip();
@@ -606,53 +573,28 @@
     tip.style.left = `${left}px`; tip.style.top = `${top}px`;
   }
 
-  function hideTip() { tip.hidden = true; tipAnchor = null; gOverlay && gOverlay.selectAll('.probe').remove(); }
+  function hideTip() { tip.hidden = true; tipAnchor = null; }
 
   function clearSelection() {
     pinned = null; activeCode = null; hideTip();
-    document.querySelectorAll('.stations button.active').forEach((b) => b.classList.remove('active'));
     drawOverlay();
   }
 
-  function selectStation(code, fromList) {
+  function selectStation(code) {
     const d = model.stations.find((x) => x.code === code);
     if (!d) return;
-    if (pinned && pinned.kind === 'station' && pinned.st.code === code && !fromList) { clearSelection(); return; }
+    if (pinned && pinned.st.code === code) { clearSelection(); return; }
     activeCode = code;
-    pinned = { kind: 'station', st: d };
-    document.querySelectorAll('.stations button').forEach((b) => b.classList.toggle('active', b.dataset.code === code));
-    if (fromList) {
-      // Make sure the station is in view
-      const [x, y] = projection([d.lon, d.lat]);
-      const [sx, sy] = toScreen(x, y);
-      if (sx < 0 || sy < 0 || sx > +svg.attr('width') || sy > +svg.attr('height')) svg.call(zoom.transform, d3.zoomIdentity);
-      const r = wrap.getBoundingClientRect();
-      if (r.top < 0 || r.bottom > window.innerHeight) wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    pinned = { st: d };
     drawOverlay();
     showStationTip(d, true);
   }
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-  // ---------- Zoom & layout ----------
-  const zoom = d3.zoom()
-    .scaleExtent([1, 8])
-    .filter((ev) => {
-      if (ev.type === 'wheel') return ev.ctrlKey || ev.metaKey; // pinch on trackpads; plain wheel scrolls the page
-      if (ev.type === 'mousedown') return !ev.button && zt.k > 1;
-      return !ev.button;
-    })
-    .on('zoom', (ev) => {
-      zt = ev.transform;
-      applyTransform();
-    });
-
+  // ---------- Layout ----------
   function applyTransform() {
-    gWorld.attr('transform', `translate(${zt.x},${zt.y}) scale(${zt.k * s})`);
-    svg.style('touch-action', zt.k > 1.001 ? 'none' : 'pan-y');
-    $('zoom-reset').hidden = zt.k <= 1.001;
-    svg.style('cursor', zt.k > 1.001 ? 'grab' : null);
+    gWorld.attr('transform', `scale(${s})`);
     drawOverlay();
   }
 
@@ -671,9 +613,6 @@
     s = cw / W0;
     const ch = Math.round(H0 * s);
     svg.attr('width', cw).attr('height', ch).attr('viewBox', `0 0 ${cw} ${ch}`);
-    zoom.extent([[0, 0], [cw, ch]]).translateExtent([[0, 0], [cw, ch]]);
-    zt = d3.zoomIdentity;
-    svg.call(zoom.transform, zt);
     applyTransform();
   }
 
@@ -683,9 +622,6 @@
     document.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = T(e.dataset.i18n); });
     document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     $('map-title').textContent = T('mapTitle');
-    $('zoom-in').setAttribute('aria-label', T('zoomIn'));
-    $('zoom-out').setAttribute('aria-label', T('zoomOut'));
-    $('zoom-reset').setAttribute('aria-label', T('zoomReset'));
     $('chips').setAttribute('aria-label', T('summary'));
     if (!model) return;
 
@@ -734,38 +670,11 @@
       $('chip-max-st').textContent = ''; $('chip-delta-sub').textContent = '';
     }
 
-    $('checked').textContent = lastFetch ? T('checked', fmtClock(new Date(lastFetch))) : '';
   }
 
-  function renderList() {
-    const ol = $('stations');
-    ol.innerHTML = '';
-    for (const d of model.stations) {
-      const li = el('li');
-      const b = el('button');
-      b.type = 'button';
-      b.dataset.code = d.code;
-      if (d.code === activeCode) b.classList.add('active');
-      const name = el('span', 's-name', d.name);
-      if (d.prev) name.append(el('small', null, `${T('prevDay')} · ${fmtShortDay(d.day)}`));
-      else if (d.value === 0) name.append(el('small', null, T('noSnow')));
-      const track = el('span', 's-track');
-      const bar = el('span', 's-bar');
-      bar.style.width = `${(d.value / surface.dmax) * 100}%`;
-      bar.style.background = surface.color(Math.max(d.value, surface.dmax * 0.12));
-      if (d.value === 0) bar.style.minWidth = '0';
-      track.append(bar);
-      const v = el('span', 's-val', fmtNum(d.value));
-      v.append(el('small', null, ' cm'));
-      const dv = d.delta === null ? el('span', 's-delta none', '–') : el('span', `s-delta delta ${deltaClass(d.delta)}`, fmtDelta(d.delta));
-      if (d.delta !== null) dv.setAttribute('aria-label', `${T('change')} ${fmtDelta(d.delta)} cm`);
-      b.append(name, track, v, dv);
-      b.addEventListener('click', () => selectStation(d.code, true));
-      li.append(b);
-      ol.append(li);
-    }
+  function renderMissing() {
     const ms = $('missing');
-    if (model.missing.length) { ms.textContent = T('missing') + model.missing.join(', '); ms.hidden = false; }
+    if (model.missing.length) { ms.textContent = T('missing') + model.missing.join(', ') + '.'; ms.hidden = false; }
     else ms.hidden = true;
   }
 
@@ -785,26 +694,8 @@
   }
 
   // ---------- Events ----------
-  function onPointerMove(ev) {
-    if (ev.pointerType !== 'mouse' || pinned || !model || !model.stations.length) return;
-    if (ev.target.closest && ev.target.closest('.st')) return;
-    const r = wrap.getBoundingClientRect();
-    const [bx, by] = toBase(ev.clientX - r.left, ev.clientY - r.top);
-    if (d3.geoContains(geo, projection.invert([bx, by]))) showPointTip(bx, by, false);
-    else hideTip();
-  }
-
-  function onMapClick(ev) {
-    if (ev.defaultPrevented) return; // after a drag
-    if (!model || !model.stations.length) return;
-    const r = wrap.getBoundingClientRect();
-    const [bx, by] = toBase(ev.clientX - r.left, ev.clientY - r.top);
-    if (pinned) { clearSelection(); return; }
-    if (d3.geoContains(geo, projection.invert([bx, by]))) {
-      pinned = { kind: 'point', bx, by };
-      drawOverlay();
-      showPointTip(bx, by, true);
-    }
+  function onMapClick() {
+    if (pinned) clearSelection();
   }
 
   function bind() {
@@ -812,14 +703,9 @@
       lang = b.dataset.lang;
       try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
       renderText();
-      if (model) { renderList(); renderLegend(); drawOverlay(); }
-      if (pinned) pinned.kind === 'station' ? showStationTip(pinned.st, true) : showPointTip(pinned.bx, pinned.by, true);
+      if (model) { renderMissing(); renderLegend(); drawOverlay(); }
+      if (pinned) showStationTip(pinned.st, true);
     }));
-    $('zoom-in').addEventListener('click', () => svg.transition().duration(250).call(zoom.scaleBy, 1.6));
-    $('zoom-out').addEventListener('click', () => svg.transition().duration(250).call(zoom.scaleBy, 1 / 1.6));
-    $('zoom-reset').addEventListener('click', () => svg.transition().duration(250).call(zoom.transform, d3.zoomIdentity));
-    svg.on('pointermove', onPointerMove);
-    svg.on('pointerleave', (ev) => { if (ev.pointerType === 'mouse' && !pinned) hideTip(); });
     svg.on('click', onMapClick);
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && pinned) clearSelection(); });
 
@@ -846,7 +732,6 @@
     geo = ensureClockwise(g);
     initProjection();
     buildSvg();
-    svg.call(zoom).on('dblclick.zoom', null);
     layout();
     bind();
     await load();

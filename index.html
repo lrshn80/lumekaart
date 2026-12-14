@@ -47,13 +47,6 @@
       <div class="map-wrap" id="map-wrap">
         <svg id="map" role="img" aria-labelledby="map-title"><title id="map-title">Lumikatte paksuse kaart</title></svg>
         <div class="tip" id="tip" hidden></div>
-        <div class="zoom-ctl">
-          <button type="button" id="zoom-in" aria-label="Suurenda">+</button>
-          <button type="button" id="zoom-out" aria-label="Vähenda">−</button>
-          <button type="button" id="zoom-reset" aria-label="Algvaade" hidden>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4"/></svg>
-          </button>
-        </div>
         <div class="loading" id="loading"><span class="spinner"></span><span data-i18n="loading">Laen andmeid…</span></div>
       </div>
       </div>
@@ -64,16 +57,11 @@
       </div>
     </section>
 
-    <section class="card list-card">
-      <div class="list-head"><h2 data-i18n="stations">Jaamad</h2><span class="list-col" data-i18n="col24">Viimane näit ja muutus 24h jooksul, cm</span></div>
-      <ol class="stations" id="stations"></ol>
-      <p class="missing" id="missing" hidden></p>
-    </section>
 
     <footer class="foot">
       <p><span data-i18n="source">Andmed:</span> <a href="https://keskkonnaandmed.envir.ee/" rel="noopener">Keskkonnaagentuur, keskkonnaandmed.envir.ee</a> (DSND, <span data-i18n="sourceNote">mõõdetakse kord ööpäevas kell 06 UTC</span>). <span data-i18n="mapSource">Kaardi kontuur: Natural Earth.</span></p>
       <p data-i18n="rules">Ilma väärtuseta jaamu kaardil ei näidata. Jaama näit jäetakse välja, kui see on uusimast mõõtmisest rohkem kui ööpäeva vanem. 0 cm tähendab, et lund pole. Muutus 24h jooksul on kahe järjestikuse hommikuse mõõtmise vahe.</p>
-      <p class="checked" id="checked"></p>
+      <p class="missing" id="missing" hidden></p>
     </footer>
   </div>
 
