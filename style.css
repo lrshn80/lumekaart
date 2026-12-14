@@ -76,6 +76,10 @@ body {
 .brand-mark { width: 40px; height: 40px; flex: none; }
 .brand-mark rect { fill: var(--accent); }
 .brand-mark g { stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.brand-mark g { transform-box: view-box; transform-origin: 16px 16px; animation: flake-spin 40s linear infinite, flake-breathe 6s ease-in-out infinite; }
+@keyframes flake-spin { to { rotate: 360deg; } }
+@keyframes flake-breathe { 0%, 100% { scale: 1; } 50% { scale: 0.92; } }
+@media (prefers-reduced-motion: reduce) { .brand-mark g { animation: none; } }
 @media (prefers-color-scheme: dark) { .brand-mark g { stroke: #0b1522; } }
 h1 { margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 750; }
 .tagline { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
