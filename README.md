@@ -14,9 +14,9 @@ A single-page snow depth map of Estonia (in Estonian and English), built on open
 ### Live weather in the station popups
 
 - Current air temperature, wind speed and weather (e.g. "Nõrk lumesadu") come from the Estonian Weather Service's live observations feed: `https://www.ilmateenistus.ee/ilma_andmed/xml/observations.php`.
-- That feed doesn't allow browsers on other sites to read it (no CORS), so `.github/workflows/weather.yml` runs `scripts/fetch_weather.py` every 20 minutes. The script writes `data/weather.json` and commits it only when the readings changed, and each commit redeploys GitHub Pages.
+- That feed doesn't allow browsers on other sites to read it (no CORS), so `.github/workflows/weather.yml` runs `scripts/fetch_weather.py` every 20 minutes. The script writes `data/weather.json` with the fetch time and commits it on every run, and each commit redeploys GitHub Pages.
 - The page reloads `data/weather.json` every 10 minutes. Snow stations are matched to observation sites by name, falling back to a site within 3 km.
-- Weather older than 2 hours is hidden rather than shown as if it were current.
+- Weather older than 1 hour is hidden rather than shown as if it were current.
 - GitHub sometimes starts scheduled runs a few minutes late. You can also run the workflow by hand: Actions → "Update live weather" → Run workflow.
 
 ### Data rules

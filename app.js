@@ -16,7 +16,7 @@
   const CACHE_KEY = 'lumekaart.cache.v1';
   const WEATHER_URL = 'data/weather.json';   // written by .github/workflows/weather.yml
   const WEATHER_REFRESH_MS = 10 * 60 * 1000;
-  const WEATHER_MAX_AGE_MIN = 120;           // older live weather is not shown
+  const WEATHER_MAX_AGE_MIN = 60;            // older live weather is not shown
   const LANG_KEY = 'lumekaart.lang';
 
   // ---------- Text ----------
@@ -637,8 +637,7 @@
       if (w.wind != null) line.append(el('span', 't-wind', `${T('wind')} ${fmtNum(Math.round(w.wind))} m/s`));
       box.append(line);
       const ph = phenomenonText(w.phenomenon);
-      const tm = new Intl.DateTimeFormat(locale(), { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(weather.fetched);
-      box.append(el('div', 't-sub', ph ? `${ph} · ${tm}` : tm));
+      if (ph) box.append(el('div', 't-sub', ph));
       tip.append(box);
     }
     tip.classList.toggle('pinned', !!pin);

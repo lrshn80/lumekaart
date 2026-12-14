@@ -4,7 +4,8 @@
 
 The feed has no CORS headers, so browsers cannot read it directly; a
 scheduled GitHub Action runs this script and commits the result.
-Exits 0 without touching the file when the readings are unchanged.
+The file is rewritten on every run so its "fetched" time shows the page
+how recent the data is (the page hides weather older than one hour).
 """
 import json
 import sys
@@ -47,14 +48,6 @@ def main():
     if not stations:
         sys.exit("No stations with temperature in the feed; leaving the old file in place.")
     stations.sort(key=lambda x: x["name"])
-
-    if OUT.exists():
-        try:
-            if json.loads(OUT.read_text()).get("stations") == stations:
-                print("Readings unchanged.")
-                return
-        except ValueError:
-            pass
 
     OUT.write_text(json.dumps({
         "source": URL,
