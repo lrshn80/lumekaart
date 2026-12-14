@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lumekaart</title>
+  <meta name="description" content="Eesti lumikatte paksuse kaart Keskkonnaagentuuri ilmajaamade andmetel. Snow depth map of Estonia.">
+  <meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1522" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c5aa6'/%3E%3Cg stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M16 6v20M7.3 11l17.4 10M7.3 21l17.4-10'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9"/>
+          <g><path d="M16 6v20M7.3 11l17.4 10M7.3 21l17.4-10"/><path d="M13 8l3 2.5L19 8M13 24l3-2.5 3 2.5"/></g>
+        </svg>
+        <div>
+          <h1>Lumekaart</h1>
+          <p class="tagline" data-i18n="tagline">Lumikatte paksus Eesti ilmajaamades</p>
+        </div>
+      </div>
+      <div class="lang" role="group" aria-label="Keel / Language">
+        <button type="button" data-lang="et" aria-pressed="true">ET</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </header>
+
+    <section class="status" aria-live="polite">
+      <div class="obs">
+        <span class="obs-label" data-i18n="measured">Mõõdetud</span>
+        <strong class="obs-time" id="obs-time">…</strong>
+      </div>
+      <div class="badge" id="badge" hidden></div>
+    </section>
+
+    <section class="chips" id="chips" aria-label="Kokkuvõte">
+      <div class="chip"><span class="chip-label" data-i18n="deepest">Paksim</span><span class="chip-value" id="chip-max">–</span><span class="chip-sub" id="chip-max-st"></span></div>
+      <div class="chip"><span class="chip-label" data-i18n="average">Keskmine</span><span class="chip-value" id="chip-avg">–</span><span class="chip-sub" data-i18n="ofStations">jaamade põhjal</span></div>
+      <div class="chip"><span class="chip-label" data-i18n="reporting">Andmetega</span><span class="chip-value" id="chip-n">–</span><span class="chip-sub" id="chip-n-sub"></span></div>
+    </section>
+
+    <section class="card map-card">
+      <div class="map-wrap" id="map-wrap">
+        <svg id="map" role="img" aria-labelledby="map-title"><title id="map-title">Lumikatte paksuse kaart</title></svg>
+        <div class="tip" id="tip" hidden></div>
+        <div class="zoom-ctl">
+          <button type="button" id="zoom-in" aria-label="Suurenda">+</button>
+          <button type="button" id="zoom-out" aria-label="Vähenda">−</button>
+          <button type="button" id="zoom-reset" aria-label="Algvaade" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4"/></svg>
+          </button>
+        </div>
+        <div class="loading" id="loading"><span class="spinner"></span><span data-i18n="loading">Laen andmeid…</span></div>
+      </div>
+      <div class="legend" id="legend" aria-hidden="true">
+        <div class="legend-bar" id="legend-bar"></div>
+        <div class="legend-ticks" id="legend-ticks"></div>
+        <div class="legend-cap"><span data-i18n="legendCap">Lumikatte paksus, cm</span><span class="legend-hint" data-i18n="legendHint">Pind on jaamade vahel interpoleeritud hinnang</span></div>
+      </div>
+    </section>
+
+    <section class="card list-card">
+      <h2 data-i18n="stations">Jaamad</h2>
+      <ol class="stations" id="stations"></ol>
+      <p class="missing" id="missing" hidden></p>
+    </section>
+
+    <footer class="foot">
+      <p><span data-i18n="source">Andmed:</span> <a href="https://keskkonnaandmed.envir.ee/" rel="noopener">Keskkonnaagentuur, keskkonnaandmed.envir.ee</a> (DSND, <span data-i18n="sourceNote">mõõdetakse kord ööpäevas kell 06 UTC</span>). <span data-i18n="mapSource">Kaardi kontuur: Natural Earth.</span></p>
+      <p data-i18n="rules">Ilma väärtuseta jaamu kaardil ei näidata. Jaama näit jäetakse välja, kui see on uusimast mõõtmisest rohkem kui ööpäeva vanem. 0 cm tähendab, et lund pole.</p>
+      <p class="checked" id="checked"></p>
+    </footer>
+  </div>
+
+  <script src="vendor/d3.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
