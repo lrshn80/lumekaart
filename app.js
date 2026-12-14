@@ -14,6 +14,9 @@
   const W0 = 1000;                     // base map width (map units)
   const GRID = 2;                      // interpolation cell size (map units)
   const CACHE_KEY = 'lumekaart.cache.v1';
+  const WEATHER_URL = 'data/weather.json';   // written by .github/workflows/weather.yml
+  const WEATHER_REFRESH_MS = 10 * 60 * 1000;
+  const WEATHER_MAX_AGE_MIN = 120;           // older live weather is not shown
   const LANG_KEY = 'lumekaart.lang';
 
   // ---------- Text ----------
@@ -36,6 +39,8 @@
       source: 'Andmed:',
       sourceNote: 'mõõdetakse kord ööpäevas kell 06 UTC',
       mapSource: 'Kaardi kontuur: Natural Earth.',
+      weatherSource: 'Ilmavaatlused:',
+      wind: 'tuul',
       rules: 'Ilma väärtuseta jaamu kaardil ei näidata. Jaama näit jäetakse välja, kui see on uusimast mõõtmisest rohkem kui ööpäeva vanem. 0 cm tähendab, et lund pole. Muutus 24h jooksul on kahe järjestikuse hommikuse mõõtmise vahe.',
       mapTitle: 'Lumikatte paksuse kaart',
       summary: 'Kokkuvõte',
@@ -69,6 +74,8 @@
       source: 'Data:',
       sourceNote: 'measured once a day at 06 UTC',
       mapSource: 'Outline: Natural Earth.',
+      weatherSource: 'Live weather:',
+      wind: 'wind',
       rules: 'Stations without a value are not shown. A station is left out if its reading is more than one day older than the newest measurement. 0 cm means no snow. The 24h change is the difference between two consecutive morning measurements.',
       mapTitle: 'Snow depth map',
       summary: 'Summary',
@@ -146,6 +153,48 @@
   let lastFetch = 0;
   let offline = false;
   let signature = '';
+  let weather = null;      // { fetched: Date, byName: Map, list: [] }
+
+  // ---------- Live weather (ilmateenistus.ee observations) ----------
+  const PHENOMENA_ET = {
+    'Clear': 'Selge', 'Few clouds': 'Vähene pilvisus', 'Variable clouds': 'Vahelduv pilvisus',
+    'Cloudy with clear spells': 'Pilves selgimistega', 'Overcast': 'Pilves',
+    'Light snow shower': 'Nõrk hooglumi', 'Moderate snow shower': 'Mõõdukas hooglumi', 'Heavy snow shower': 'Tugev hooglumi',
+    'Light shower': 'Nõrk hoogvihm', 'Moderate shower': 'Mõõdukas hoogvihm', 'Heavy shower': 'Tugev hoogvihm',
+    'Light rain': 'Nõrk vihm', 'Moderate rain': 'Mõõdukas vihm', 'Heavy rain': 'Tugev vihm',
+    'Glaze': 'Jäide', 'Light sleet': 'Nõrk lörtsisadu', 'Moderate sleet': 'Mõõdukas lörtsisadu',
+    'Light snowfall': 'Nõrk lumesadu', 'Moderate snowfall': 'Mõõdukas lumesadu', 'Heavy snowfall': 'Tugev lumesadu',
+    'Blowing snow': 'Üldtuisk', 'Drifting snow': 'Pinnatuisk', 'Hail': 'Rahe',
+    'Mist': 'Uduvine', 'Fog': 'Udu', 'Thunder': 'Äike', 'Thunderstorm': 'Äikesetorm',
+  };
+  const phenomenonText = (p) => (!p ? null : lang === 'et' ? PHENOMENA_ET[p] || null : p);
+
+  async function loadWeather() {
+    try {
+      const r = await fetch(`${WEATHER_URL}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json();
+      const list = (j.stations || []).filter((w) => typeof w.temp === 'number');
+      weather = { loadedAt: Date.now(), fetched: new Date(j.fetched), byName: new Map(list.map((w) => [w.name, w])), list };
+      if (pinned) showStationTip(pinned.st, true);
+    } catch (err) {
+      console.warn('Lumekaart: live weather unavailable', err);
+    }
+  }
+
+  function weatherFor(d) {
+    if (!weather || !(Date.now() - weather.fetched < WEATHER_MAX_AGE_MIN * 60000)) return null;
+    const w = weather.byName.get(d.name);
+    if (w) return w;
+    // Fall back to an observation site within 3 km
+    let best = null, bd = 3;
+    for (const o of weather.list) {
+      if (o.lat == null || o.lon == null) continue;
+      const km = Math.hypot((o.lon - d.lon) * 111.32 * Math.cos((d.lat * Math.PI) / 180), (o.lat - d.lat) * 110.57);
+      if (km < bd) { bd = km; best = o; }
+    }
+    return best;
+  }
 
   // ---------- Data ----------
   async function getJSON(path, params) {
@@ -580,6 +629,18 @@
       tip.append(dl);
     }
     if (d.prev) tip.append(el('div', 't-sub', `${T('prevDay')} (${fmtShortDay(d.day)})`));
+    const w = weatherFor(d);
+    if (w) {
+      const box = el('div', 't-wx');
+      const line = el('div', 't-wx-main');
+      line.append(el('span', 't-temp', `${fmtNum(w.temp)} °C`));
+      if (w.wind != null) line.append(el('span', 't-wind', `${T('wind')} ${fmtNum(Math.round(w.wind))} m/s`));
+      box.append(line);
+      const ph = phenomenonText(w.phenomenon);
+      const tm = new Intl.DateTimeFormat(locale(), { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(weather.fetched);
+      box.append(el('div', 't-sub', ph ? `${ph} · ${tm}` : tm));
+      tip.append(box);
+    }
     tip.classList.toggle('pinned', !!pin);
     tip.hidden = false;
     positionTip();
@@ -746,8 +807,11 @@
     window.addEventListener('resize', relayout);
 
     setInterval(load, REFRESH_MS);
+    setInterval(loadWeather, WEATHER_REFRESH_MS);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && Date.now() - lastFetch > REFRESH_MS) load();
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastFetch > REFRESH_MS) load();
+      if (!weather || Date.now() - weather.loadedAt > WEATHER_REFRESH_MS) loadWeather();
     });
   }
 
@@ -760,6 +824,7 @@
     buildSvg();
     layout();
     bind();
+    loadWeather();
     await load();
   }
 
