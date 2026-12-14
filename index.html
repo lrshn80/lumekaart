@@ -23,27 +23,27 @@
           <p class="tagline" data-i18n="tagline">Lumikatte paksus Eesti ilmajaamades</p>
         </div>
       </div>
+      <div class="status" aria-live="polite">
+        <div class="obs">
+          <span class="obs-label" data-i18n="measured">Mõõdetud</span>
+          <strong class="obs-time" id="obs-time">…</strong>
+        </div>
+        <div class="badge" id="badge" hidden></div>
+      </div>
       <div class="lang" role="group" aria-label="Keel / Language">
         <button type="button" data-lang="et" aria-pressed="true">ET</button>
         <button type="button" data-lang="en" aria-pressed="false">EN</button>
       </div>
     </header>
 
-    <section class="status" aria-live="polite">
-      <div class="obs">
-        <span class="obs-label" data-i18n="measured">Mõõdetud</span>
-        <strong class="obs-time" id="obs-time">…</strong>
-      </div>
-      <div class="badge" id="badge" hidden></div>
-    </section>
-
     <section class="chips" id="chips" aria-label="Kokkuvõte">
-      <div class="chip"><span class="chip-label" data-i18n="deepest">Paksim</span><span class="chip-value" id="chip-max">–</span><span class="chip-sub" id="chip-max-st"></span></div>
+      <div class="chip"><span class="chip-label" data-i18n="deepest">Kõige paksem</span><span class="chip-value" id="chip-max">–</span><span class="chip-sub" id="chip-max-st"></span></div>
       <div class="chip"><span class="chip-label" data-i18n="average">Keskmine</span><span class="chip-value" id="chip-avg">–</span><span class="chip-sub" data-i18n="ofStations">jaamade põhjal</span></div>
-      <div class="chip"><span class="chip-label" data-i18n="reporting">Andmetega</span><span class="chip-value" id="chip-n">–</span><span class="chip-sub" id="chip-n-sub"></span></div>
+      <div class="chip"><span class="chip-label" data-i18n="change24">Muutus 24h jooksul</span><span class="chip-value delta" id="chip-delta">–</span><span class="chip-sub" id="chip-delta-sub"></span></div>
     </section>
 
     <section class="card map-card">
+      <div class="map-stage" id="map-stage">
       <div class="map-wrap" id="map-wrap">
         <svg id="map" role="img" aria-labelledby="map-title"><title id="map-title">Lumikatte paksuse kaart</title></svg>
         <div class="tip" id="tip" hidden></div>
@@ -56,22 +56,23 @@
         </div>
         <div class="loading" id="loading"><span class="spinner"></span><span data-i18n="loading">Laen andmeid…</span></div>
       </div>
+      </div>
       <div class="legend" id="legend" aria-hidden="true">
         <div class="legend-bar" id="legend-bar"></div>
         <div class="legend-ticks" id="legend-ticks"></div>
-        <div class="legend-cap"><span data-i18n="legendCap">Lumikatte paksus, cm</span><span class="legend-hint" data-i18n="legendHint">Pind on jaamade vahel interpoleeritud hinnang</span></div>
+        <div class="legend-cap"><span data-i18n="legendCap">Lumikatte paksus, cm</span></div>
       </div>
     </section>
 
     <section class="card list-card">
-      <h2 data-i18n="stations">Jaamad</h2>
+      <div class="list-head"><h2 data-i18n="stations">Jaamad</h2><span class="list-col" data-i18n="col24">Viimane näit ja muutus 24h jooksul, cm</span></div>
       <ol class="stations" id="stations"></ol>
       <p class="missing" id="missing" hidden></p>
     </section>
 
     <footer class="foot">
       <p><span data-i18n="source">Andmed:</span> <a href="https://keskkonnaandmed.envir.ee/" rel="noopener">Keskkonnaagentuur, keskkonnaandmed.envir.ee</a> (DSND, <span data-i18n="sourceNote">mõõdetakse kord ööpäevas kell 06 UTC</span>). <span data-i18n="mapSource">Kaardi kontuur: Natural Earth.</span></p>
-      <p data-i18n="rules">Ilma väärtuseta jaamu kaardil ei näidata. Jaama näit jäetakse välja, kui see on uusimast mõõtmisest rohkem kui ööpäeva vanem. 0 cm tähendab, et lund pole.</p>
+      <p data-i18n="rules">Ilma väärtuseta jaamu kaardil ei näidata. Jaama näit jäetakse välja, kui see on uusimast mõõtmisest rohkem kui ööpäeva vanem. 0 cm tähendab, et lund pole. Muutus 24h jooksul on kahe järjestikuse hommikuse mõõtmise vahe.</p>
       <p class="checked" id="checked"></p>
     </footer>
   </div>

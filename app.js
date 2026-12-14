@@ -21,23 +21,27 @@
     et: {
       tagline: 'Lumikatte paksus Eesti ilmajaamades',
       measured: 'Mõõdetud',
-      deepest: 'Paksim',
+      deepest: 'Kõige paksem',
       average: 'Keskmine',
       ofStations: 'jaamade põhjal',
-      reporting: 'Andmetega',
+      change24: 'Muutus 24h jooksul',
+      col24: 'Viimane näit ja muutus 24h jooksul, cm',
+      snowed: 'lund juurde',
+      melted: 'lund vähemaks',
+      unchanged: 'muutuseta',
+      noChangeData: 'võrdlusandmed puuduvad',
+      change: 'muutus 24h',
       loading: 'Laen andmeid…',
       legendCap: 'Lumikatte paksus, cm',
-      legendHint: 'Värvipind on jaamade vahel interpoleeritud hinnang',
       stations: 'Jaamad',
       source: 'Andmed:',
       sourceNote: 'mõõdetakse kord ööpäevas kell 06 UTC',
       mapSource: 'Kaardi kontuur: Natural Earth.',
-      rules: 'Ilma väärtuseta jaamu kaardil ei näidata. Jaama näit jäetakse välja, kui see on uusimast mõõtmisest rohkem kui ööpäeva vanem. 0 cm tähendab, et lund pole.',
+      rules: 'Ilma väärtuseta jaamu kaardil ei näidata. Jaama näit jäetakse välja, kui see on uusimast mõõtmisest rohkem kui ööpäeva vanem. 0 cm tähendab, et lund pole. Muutus 24h jooksul on kahe järjestikuse hommikuse mõõtmise vahe.',
       mapTitle: 'Lumikatte paksuse kaart',
       zoomIn: 'Suurenda', zoomOut: 'Vähenda', zoomReset: 'Algvaade',
       summary: 'Kokkuvõte',
       at: 'kell',
-      ofTotal: (n) => `${n}-st jaamast`,
       noSnow: 'lund pole',
       noSnowAnywhere: 'Lund pole',
       nMore: (n) => `+${n}`,
@@ -45,7 +49,6 @@
       missing: 'Andmed puuduvad: ',
       estimate: 'hinnang',
       estimateSub: 'interpoleeritud lähimate jaamade põhjal',
-      station: 'Ilmajaam',
       measuredAt: 'mõõdetud',
       stale: 'Andmed on vanemad kui ööpäev',
       offline: 'Andmeid ei õnnestunud uuendada, näitan viimati laaditud seisu',
@@ -59,20 +62,24 @@
       deepest: 'Deepest',
       average: 'Average',
       ofStations: 'across stations',
-      reporting: 'Reporting',
+      change24: 'Change in 24h',
+      col24: 'Latest reading and 24h change, cm',
+      snowed: 'more snow',
+      melted: 'snow melted',
+      unchanged: 'no change',
+      noChangeData: 'no comparison data',
+      change: '24h change',
       loading: 'Loading data…',
       legendCap: 'Snow depth, cm',
-      legendHint: 'Colour surface is interpolated between stations',
       stations: 'Stations',
       source: 'Data:',
       sourceNote: 'measured once a day at 06 UTC',
       mapSource: 'Outline: Natural Earth.',
-      rules: 'Stations without a value are not shown. A station is left out if its reading is more than one day older than the newest measurement. 0 cm means no snow.',
+      rules: 'Stations without a value are not shown. A station is left out if its reading is more than one day older than the newest measurement. 0 cm means no snow. The 24h change is the difference between two consecutive morning measurements.',
       mapTitle: 'Snow depth map',
       zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset view',
       summary: 'Summary',
       at: '',
-      ofTotal: (n) => `of ${n} stations`,
       noSnow: 'no snow',
       noSnowAnywhere: 'No snow',
       nMore: (n) => `+${n}`,
@@ -80,7 +87,6 @@
       missing: 'No current data: ',
       estimate: 'estimate',
       estimateSub: 'interpolated from nearby stations',
-      station: 'Weather station',
       measuredAt: 'measured',
       stale: 'Data is more than a day old',
       offline: 'Could not refresh, showing the last loaded data',
@@ -124,6 +130,12 @@
     const t = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(dt);
     return `${d}, ${t}${tzs}`;
   }
+  const fmtDelta = (v) => {
+    const r = Math.round(v * 10) / 10;
+    if (r === 0) return '±0';
+    return (r > 0 ? '+' : '\u2212') + fmtNum(Math.abs(r));
+  };
+  const deltaClass = (v) => { const r = Math.round(v * 10) / 10; return r > 0 ? 'up' : r < 0 ? 'down' : 'flat'; };
   const fmtShortDay = (k) => new Intl.DateTimeFormat(locale(), { timeZone: 'UTC', day: 'numeric', month: lang === 'et' ? 'numeric' : 'short' }).format(new Date(k * DAY));
   const fmtClock = (d) => new Intl.DateTimeFormat(locale(), { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(d);
 
@@ -186,11 +198,14 @@
     }
     // Newest valid reading per station. null / non-numeric / negative = missing, 0 = no snow.
     const latest = new Map();
+    const byDay = new Map(); // code -> Map(day -> value)
     for (const r of raw.rows) {
       if (r.vaartus === null || r.vaartus === undefined || r.vaartus === '') continue;
       const v = Number(r.vaartus);
       if (!isFinite(v) || v < 0 || v > 500) continue;
       const k = dayKey(r.aasta, r.kuu, r.paev);
+      if (!byDay.has(r.jaam_kood)) byDay.set(r.jaam_kood, new Map());
+      byDay.get(r.jaam_kood).set(k, v);
       const p = latest.get(r.jaam_kood);
       if (!p || k > p.day) latest.set(r.jaam_kood, { code: r.jaam_kood, name: r.jaam_nimi, value: v, day: k });
     }
@@ -202,7 +217,9 @@
       const m = meta.get(code);
       if (!m) continue; // cannot place without coordinates
       if (rd.day < newest - MAX_LAG_DAYS) continue;
-      stations.push({ code, name: rd.name || m.name, lon: m.lon, lat: m.lat, value: rd.value, day: rd.day, prev: rd.day < newest });
+      const before = byDay.get(code).get(rd.day - 1);
+      const delta = before === undefined ? null : rd.value - before;
+      stations.push({ code, name: rd.name || m.name, lon: m.lon, lat: m.lat, value: rd.value, day: rd.day, prev: rd.day < newest, delta });
     }
     const included = new Set(stations.map((d) => d.code));
     for (const m of meta.values()) {
@@ -549,8 +566,13 @@
     const val = el('div', 't-val');
     const sw = el('span', 't-sw'); sw.style.background = surface.color(d.value);
     val.append(sw, document.createTextNode(`${fmtNum(d.value)} cm`));
-    const sub = el('div', 't-sub', d.value === 0 ? T('noSnow') : `${T('station')}`);
-    tip.append(nm, val, sub);
+    tip.append(nm, val);
+    if (d.value === 0) tip.append(el('div', 't-sub', T('noSnow')));
+    if (d.delta !== null) {
+      const dl = el('div', 't-sub');
+      dl.append(document.createTextNode(`${T('change')}: `), el('span', `delta ${deltaClass(d.delta)}`, `${fmtDelta(d.delta)} cm`));
+      tip.append(dl);
+    }
     if (d.prev) tip.append(el('div', 't-sub', `${T('prevDay')} (${fmtShortDay(d.day)})`));
     tip.classList.toggle('pinned', !!pin);
     tip.hidden = false;
@@ -635,8 +657,17 @@
   }
 
   function layout() {
-    const cw = wrap.clientWidth;
-    if (!cw) return;
+    const stage = $('map-stage');
+    const stageW = stage.clientWidth;
+    if (!stageW) return;
+    let cw = stageW;
+    if (window.innerWidth >= 760) {
+      // Keep the whole map (plus legend) within the first screen
+      const top = stage.getBoundingClientRect().top + window.scrollY;
+      const availH = Math.max(380, window.innerHeight - top - $('legend').offsetHeight - 16);
+      cw = Math.min(stageW, Math.floor((availH * W0) / H0));
+    }
+    wrap.style.width = `${cw}px`;
     s = cw / W0;
     const ch = Math.round(H0 * s);
     svg.attr('width', cw).attr('height', ch).attr('viewBox', `0 0 ${cw} ${ch}`);
@@ -684,11 +715,23 @@
       const avg = d3.mean(st, (d) => d.value);
       $('chip-avg').innerHTML = '';
       $('chip-avg').append(document.createTextNode(fmtNum(Math.round(avg * 10) / 10)), Object.assign(el('small'), { textContent: 'cm' }));
-      $('chip-n').textContent = String(st.length);
-      $('chip-n-sub').textContent = T('ofTotal', model.total);
+      // Average 24h change over stations that have both of the last two mornings
+      const ds = st.filter((d) => !d.prev && d.delta !== null);
+      const cd = $('chip-delta');
+      cd.innerHTML = ''; cd.className = 'chip-value delta';
+      if (ds.length) {
+        const md = d3.mean(ds, (d) => d.delta);
+        const cls = deltaClass(md);
+        cd.classList.add(cls);
+        cd.append(el('span', 'arrow', cls === 'up' ? '\u25B2' : cls === 'down' ? '\u25BC' : ''), document.createTextNode(fmtDelta(md)), Object.assign(el('small'), { textContent: 'cm' }));
+        $('chip-delta-sub').textContent = T(cls === 'up' ? 'snowed' : cls === 'down' ? 'melted' : 'unchanged');
+      } else {
+        cd.textContent = '–';
+        $('chip-delta-sub').textContent = T('noChangeData');
+      }
     } else {
-      ['chip-max', 'chip-avg', 'chip-n'].forEach((id) => { $(id).textContent = '–'; });
-      $('chip-max-st').textContent = ''; $('chip-n-sub').textContent = '';
+      ['chip-max', 'chip-avg', 'chip-delta'].forEach((id) => { $(id).textContent = '–'; });
+      $('chip-max-st').textContent = ''; $('chip-delta-sub').textContent = '';
     }
 
     $('checked').textContent = lastFetch ? T('checked', fmtClock(new Date(lastFetch))) : '';
@@ -714,7 +757,9 @@
       track.append(bar);
       const v = el('span', 's-val', fmtNum(d.value));
       v.append(el('small', null, ' cm'));
-      b.append(name, track, v);
+      const dv = d.delta === null ? el('span', 's-delta none', '–') : el('span', `s-delta delta ${deltaClass(d.delta)}`, fmtDelta(d.delta));
+      if (d.delta !== null) dv.setAttribute('aria-label', `${T('change')} ${fmtDelta(d.delta)} cm`);
+      b.append(name, track, v, dv);
       b.addEventListener('click', () => selectStation(d.code, true));
       li.append(b);
       ol.append(li);
@@ -778,12 +823,15 @@
     svg.on('click', onMapClick);
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && pinned) clearSelection(); });
 
-    let rT = null, lastW = wrap.clientWidth;
-    new ResizeObserver(() => {
-      if (wrap.clientWidth === lastW) return;
-      lastW = wrap.clientWidth;
-      clearTimeout(rT); rT = setTimeout(() => { layout(); }, 80);
-    }).observe(wrap);
+    let rT = null, lastW = 0, lastH = 0;
+    const relayout = () => {
+      const w = $('map-stage').clientWidth, h = window.innerHeight;
+      if (w === lastW && (h === lastH || window.innerWidth < 760)) return;
+      lastW = w; lastH = h;
+      clearTimeout(rT); rT = setTimeout(layout, 80);
+    };
+    new ResizeObserver(relayout).observe($('map-stage'));
+    window.addEventListener('resize', relayout);
 
     setInterval(load, REFRESH_MS);
     document.addEventListener('visibilitychange', () => {
