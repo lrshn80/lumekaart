@@ -445,24 +445,49 @@
     gOverlay.selectAll('*').remove();
     const cw = +svg.attr('width'), ch = +svg.attr('height');
     const boxes = [];
-    const pillFont = `700 12.5px ${FONT_FAMILY}`;
+    const compact = cw < 420;
+    const pillPx = compact ? 11.5 : 12.5;
+    const pillFont = `700 ${pillPx}px ${FONT_FAMILY}`;
     const nameFont = `600 12.5px ${FONT_FAMILY}`;
     const showNames = cw >= 600;
     const P = pts().map((p) => { const [sx, sy] = toScreen(p.x, p.y); return { ...p, sx, sy }; })
       .filter((p) => p.sx > -20 && p.sx < cw + 20 && p.sy > -20 && p.sy < ch + 20);
 
-    // Pass 1: value pills (fall back to a dot when crowded)
+    // Pass 1: value pills on their stations where there is room
     const placed = [];
+    const pillBox = (cx, cy, w, h) => ({ x0: cx - w / 2 - 1, x1: cx + w / 2 + 1, y0: cy - h / 2 - 1, y1: cy + h / 2 + 1 });
+    const inFrame = (b) => b.x0 >= 1 && b.x1 <= cw - 1 && b.y0 >= 1 && b.y1 <= ch - 1;
+    const crowded = [];
     for (const p of P) {
       const label = fmtNum(p.d.value);
-      const w = Math.max(24, textW(label, pillFont) + 14), h = 21;
+      const w = Math.max(compact ? 21 : 24, textW(label, pillFont) + (compact ? 11 : 14)), h = compact ? 18 : 21;
       p.sx = Math.max(w / 2 + 2, Math.min(cw - w / 2 - 2, p.sx));
       p.sy = Math.max(h / 2 + 2, Math.min(ch - h / 2 - 2, p.sy));
-      const box = { x0: p.sx - w / 2 - 1, x1: p.sx + w / 2 + 1, y0: p.sy - h / 2 - 1, y1: p.sy + h / 2 + 1 };
-      if (!overlaps(box, boxes)) { boxes.push(box); placed.push({ p, label, w, h, pill: true, box }); }
-      else {
-        const r = 5; const b2 = { x0: p.sx - r, x1: p.sx + r, y0: p.sy - r, y1: p.sy + r };
-        boxes.push(b2); placed.push({ p, label, pill: false, box: b2 });
+      const box = pillBox(p.sx, p.sy, w, h);
+      if (!overlaps(box, boxes)) { boxes.push(box); placed.push({ p, label, w, h, px: p.sx, py: p.sy, box }); }
+      else crowded.push({ p, label, w, h });
+    }
+    // Pass 1b: crowded stations get their pill nudged aside, with a short leader line to the station
+    for (const it of crowded) {
+      const { p, w, h } = it;
+      const dx = w / 2 + 10, dy = h + 6;
+      const cands = [];
+      for (const k of [1, 1.6, 2.2]) {
+        cands.push([0, dy * k], [0, -dy * k], [(dx + w / 2) * k, 0], [-(dx + w / 2) * k, 0], [dx * k, dy * k], [-dx * k, dy * k], [dx * k, -dy * k], [-dx * k, -dy * k]);
+      }
+      let done = false;
+      for (const [ox, oy] of cands) {
+        const box = pillBox(p.sx + ox, p.sy + oy, w, h);
+        if (!inFrame(box) || overlaps(box, boxes)) continue;
+        boxes.push(box);
+        placed.push({ ...it, px: p.sx + ox, py: p.sy + oy, box, leader: true });
+        done = true;
+        break;
+      }
+      if (!done) { // last resort: keep it on the station, drawn on top
+        const box = pillBox(p.sx, p.sy, w, h);
+        boxes.push(box);
+        placed.push({ ...it, px: p.sx, py: p.sy, box });
       }
     }
 
@@ -493,7 +518,7 @@
 
     // Contour labels
     const gl = gOverlay.append('g');
-    for (const l of surface ? surface.labels : []) {
+    for (const l of surface && cw >= 600 ? surface.labels : []) {
       const [sx, sy] = toScreen(l.x, l.y);
       const t = fmtNum(l.v);
       const w = textW(t, `650 11px ${FONT_FAMILY}`);
@@ -515,17 +540,18 @@
     for (const it of placed.slice().reverse()) {
       const { p } = it;
       const g = gs.append('g').attr('class', 'st' + (p.d.code === activeCode ? ' active' : ''))
-        .attr('transform', `translate(${p.sx},${p.sy})`)
+        .attr('transform', `translate(${it.px},${it.py})`)
         .attr('tabindex', 0).attr('role', 'button')
         .attr('aria-label', `${p.d.name}: ${fmtNum(p.d.value)} cm`);
-      g.append('circle').attr('class', 'st-hit').attr('r', 16);
-      if (it.pill) {
-        g.append('rect').attr('class', 'st-pill' + (p.d.prev ? ' prev' : '')).attr('x', -it.w / 2).attr('y', -it.h / 2)
-          .attr('width', it.w).attr('height', it.h).attr('rx', it.h / 2);
-        g.append('text').attr('class', 'st-val').attr('y', 0.5).text(it.label);
-      } else {
-        g.append('circle').attr('class', 'st-dot').attr('r', 5).attr('fill', surface.color(p.d.value));
+      if (it.leader) {
+        const lx = p.sx - it.px, ly = p.sy - it.py;
+        g.append('line').attr('class', 'st-leader').attr('x1', 0).attr('y1', 0).attr('x2', lx).attr('y2', ly);
+        g.append('circle').attr('class', 'st-anchor').attr('cx', lx).attr('cy', ly).attr('r', 2.5);
       }
+      g.append('rect').attr('class', 'st-hit').attr('x', -it.w / 2 - 6).attr('y', -it.h / 2 - 6).attr('width', it.w + 12).attr('height', it.h + 12);
+      g.append('rect').attr('class', 'st-pill' + (p.d.prev ? ' prev' : '')).attr('x', -it.w / 2).attr('y', -it.h / 2)
+        .attr('width', it.w).attr('height', it.h).attr('rx', it.h / 2);
+      g.append('text').attr('class', 'st-val').attr('y', 0.5).style('font-size', `${pillPx}px`).text(it.label);
       g.on('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && !pinned) showStationTip(p.d, false); })
         .on('pointerleave', (ev) => { if (ev.pointerType === 'mouse' && !pinned) hideTip(); })
         .on('click', (ev) => { ev.stopPropagation(); selectStation(p.d.code); })
