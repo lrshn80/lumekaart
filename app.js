@@ -33,8 +33,6 @@
       noChangeData: 'võrdlusandmed puuduvad',
       change: '24h',
       loading: 'Laen andmeid…',
-      legendCap: 'Lumikatte paksus, cm',
-      meltKey: 'sulab (üle 0 °C)',
       stations: 'Jaamad',
       source: 'Andmed:',
       mapSource: 'Kaardi kontuur: Natural Earth.',
@@ -66,8 +64,6 @@
       noChangeData: 'no comparison data',
       change: '24h',
       loading: 'Loading data…',
-      legendCap: 'Snow depth, cm',
-      meltKey: 'melting (above 0 °C)',
       stations: 'Stations',
       source: 'Data:',
       mapSource: 'Outline: Natural Earth.',
@@ -176,7 +172,6 @@
       const list = (j.stations || []).filter((w) => typeof w.temp === 'number');
       weather = { loadedAt: Date.now(), fetched: new Date(j.fetched), byName: new Map(list.map((w) => [w.name, w])), list };
       drawOverlay();
-      renderMeltKey();
       if (pinned) showStationTip(pinned.st, true);
     } catch (err) {
       console.warn('Lumekaart: live weather unavailable', err);
@@ -309,7 +304,6 @@
     drawOverlay();
     renderMissing();
     renderLegend();
-    renderMeltKey();
   }
 
   // ---------- Map geometry ----------
@@ -768,15 +762,6 @@
 
   }
 
-  function renderMeltKey() {
-    const key = $('melt-key');
-    const any = model && model.stations.some((d) => { const w = weatherFor(d); return w && w.temp > 0; });
-    key.hidden = !any;
-    if (!any) return;
-    key.innerHTML = '';
-    key.append(el('span', 'mk', '\u25BC'), document.createTextNode(` ${T('meltKey')}`));
-  }
-
   function renderMissing() {
     const ms = $('missing');
     if (model.missing.length) { ms.textContent = T('missing') + model.missing.join(', ') + '.'; ms.hidden = false; }
@@ -792,7 +777,7 @@
     const tv = d3.ticks(0, dmax, dmax > 40 ? 5 : dmax / 5 > 6 ? 6 : dmax / 5);
     if (tv[tv.length - 1] !== dmax) tv.push(dmax);
     tv.forEach((v) => {
-      const sp = el('span', null, fmtNum(v));
+      const sp = el('span', null, v === dmax ? `${fmtNum(v)} cm` : fmtNum(v));
       sp.style.left = `${(v / dmax) * 100}%`;
       ticks.append(sp);
     });
@@ -811,7 +796,7 @@
       if (lang === 'en') u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang');
       history.replaceState(null, '', u);
       renderText();
-      if (model) { renderMissing(); renderLegend(); renderMeltKey(); drawOverlay(); }
+      if (model) { renderMissing(); renderLegend(); drawOverlay(); }
       if (pinned) showStationTip(pinned.st, true);
     }));
     svg.on('click', onMapClick);
