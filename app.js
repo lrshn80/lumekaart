@@ -633,7 +633,7 @@
     if (w) {
       const box = el('div', 't-wx');
       const line = el('div', 't-wx-main');
-      line.append(el('span', 't-temp', `${fmtNum(w.temp)} °C`));
+      line.append(el('span', w.temp > 0 ? 't-temp melting' : 't-temp', `${fmtNum(w.temp)} °C`));
       if (w.wind != null) line.append(el('span', 't-wind', `${T('wind')} ${fmtNum(Math.round(w.wind))} m/s`));
       box.append(line);
       const ph = phenomenonText(w.phenomenon);
