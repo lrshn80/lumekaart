@@ -22,6 +22,9 @@
   // ---------- Text ----------
   const I18N = {
     et: {
+      appName: 'Lumekaart',
+      docTitle: 'Lumekaart · Lumikatte paksus Eestis',
+      docDesc: 'Eesti lumikatte paksuse kaart ilmajaamade andmetel: lumikatte paksus, muutus 24h jooksul ning hetke temperatuur ja ilm.',
       tagline: 'Lumikatte paksus ilmajaamades',
       measured: 'Mõõdetud',
       deepest: 'Kõige paksem',
@@ -51,6 +54,9 @@
       cm: 'cm',
     },
     en: {
+      appName: 'Snow Map',
+      docTitle: 'Snow Map Estonia · Snow depth across Estonia',
+      docDesc: 'Snow depth map of Estonia from weather station data: current snow depth, 24h change, and live temperature and weather.',
       tagline: 'Snow depth at weather stations',
       measured: 'Measured',
       deepest: 'Deepest',
@@ -82,6 +88,9 @@
   };
 
   let lang = (() => {
+    // An explicit ?lang= in the URL wins, so each language has its own shareable, indexable address
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q === 'et' || q === 'en') return q;
     try { const s = localStorage.getItem(LANG_KEY); if (s === 'et' || s === 'en') return s; } catch (_) {}
     const nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'et';
     return /^et\b/i.test(nav) || !/^en\b/i.test(nav) ? 'et' : 'en';
@@ -693,6 +702,10 @@
   // ---------- Text, chips, list, legend ----------
   function renderText() {
     document.documentElement.lang = lang;
+    document.title = T('docTitle');
+    document.querySelector('meta[name="description"]').setAttribute('content', T('docDesc'));
+    const canon = document.querySelector('link[rel="canonical"]');
+    if (canon) canon.href = lang === 'en' ? canon.href.split('?')[0] + '?lang=en' : canon.href.split('?')[0];
     document.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = T(e.dataset.i18n); });
     document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     $('map-title').textContent = T('mapTitle');
@@ -776,6 +789,9 @@
     document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => {
       lang = b.dataset.lang;
       try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+      const u = new URL(location.href);
+      if (lang === 'en') u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang');
+      history.replaceState(null, '', u);
       renderText();
       if (model) { renderMissing(); renderLegend(); drawOverlay(); }
       if (pinned) showStationTip(pinned.st, true);
