@@ -34,9 +34,6 @@
       change: '24h',
       loading: 'Laen andmeid…',
       legendCap: 'Lumikatte paksus, cm',
-      tempKeyWarm: 'üle 0 °C, sulab',
-      tempKeyCold: 'alla 0 °C, külmub',
-      tempKeyLabel: 'Numbri värv:',
       stations: 'Jaamad',
       source: 'Andmed:',
       mapSource: 'Kaardi kontuur: Natural Earth.',
@@ -69,9 +66,6 @@
       change: '24h',
       loading: 'Loading data…',
       legendCap: 'Snow depth, cm',
-      tempKeyWarm: 'above 0 °C, melting',
-      tempKeyCold: 'below 0 °C, freezing',
-      tempKeyLabel: 'Number colour:',
       stations: 'Stations',
       source: 'Data:',
       mapSource: 'Outline: Natural Earth.',
@@ -179,8 +173,6 @@
       const j = await r.json();
       const list = (j.stations || []).filter((w) => typeof w.temp === 'number');
       weather = { loadedAt: Date.now(), fetched: new Date(j.fetched), byName: new Map(list.map((w) => [w.name, w])), list };
-      drawOverlay();
-      renderTempKey();
       if (pinned) showStationTip(pinned.st, true);
     } catch (err) {
       console.warn('Lumekaart: live weather unavailable', err);
@@ -313,7 +305,6 @@
     drawOverlay();
     renderMissing();
     renderLegend();
-    renderTempKey();
   }
 
   // ---------- Map geometry ----------
@@ -606,9 +597,7 @@
       g.append('rect').attr('class', 'st-hit').attr('x', -it.w / 2 - 6).attr('y', -it.h / 2 - 6).attr('width', it.w + 12).attr('height', it.h + 12);
       g.append('rect').attr('class', 'st-pill' + (p.d.prev ? ' prev' : '')).attr('x', -it.w / 2).attr('y', -it.h / 2)
         .attr('width', it.w).attr('height', it.h).attr('rx', it.h / 2);
-      const wx = weatherFor(p.d);
-      const tcls = !wx ? '' : wx.temp > 0 ? ' warm' : ' cold';
-      g.append('text').attr('class', 'st-val' + tcls).attr('y', 0.5).style('font-size', `${pillPx}px`).text(it.label);
+      g.append('text').attr('class', 'st-val').attr('y', 0.5).style('font-size', `${pillPx}px`).text(it.label);
       g.on('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && !pinned) showStationTip(p.d, false); })
         .on('pointerleave', (ev) => { if (ev.pointerType === 'mouse' && !pinned) hideTip(); })
         .on('click', (ev) => { ev.stopPropagation(); selectStation(p.d.code); })
@@ -770,15 +759,6 @@
 
   }
 
-  function renderTempKey() {
-    const key = $('temp-key');
-    const live = model && model.stations.some((d) => weatherFor(d));
-    key.hidden = !live;
-    if (!live) return;
-    key.innerHTML = '';
-    key.append(el('span', null, T('tempKeyLabel')), el('span', 'tk warm', T('tempKeyWarm')), el('span', 'tk cold', T('tempKeyCold')));
-  }
-
   function renderMissing() {
     const ms = $('missing');
     if (model.missing.length) { ms.textContent = T('missing') + model.missing.join(', ') + '.'; ms.hidden = false; }
@@ -813,7 +793,7 @@
       if (lang === 'en') u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang');
       history.replaceState(null, '', u);
       renderText();
-      if (model) { renderMissing(); renderLegend(); renderTempKey(); drawOverlay(); }
+      if (model) { renderMissing(); renderLegend(); drawOverlay(); }
       if (pinned) showStationTip(pinned.st, true);
     }));
     svg.on('click', onMapClick);
