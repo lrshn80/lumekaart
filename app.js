@@ -34,6 +34,7 @@
       change: '24h',
       loading: 'Laen andmeid…',
       legendCap: 'Lumikatte paksus, cm',
+      meltKey: 'sulab (üle 0 °C)',
       stations: 'Jaamad',
       source: 'Andmed:',
       mapSource: 'Kaardi kontuur: Natural Earth.',
@@ -66,6 +67,7 @@
       change: '24h',
       loading: 'Loading data…',
       legendCap: 'Snow depth, cm',
+      meltKey: 'melting (above 0 °C)',
       stations: 'Stations',
       source: 'Data:',
       mapSource: 'Outline: Natural Earth.',
@@ -173,6 +175,8 @@
       const j = await r.json();
       const list = (j.stations || []).filter((w) => typeof w.temp === 'number');
       weather = { loadedAt: Date.now(), fetched: new Date(j.fetched), byName: new Map(list.map((w) => [w.name, w])), list };
+      drawOverlay();
+      renderMeltKey();
       if (pinned) showStationTip(pinned.st, true);
     } catch (err) {
       console.warn('Lumekaart: live weather unavailable', err);
@@ -305,6 +309,7 @@
     drawOverlay();
     renderMissing();
     renderLegend();
+    renderMeltKey();
   }
 
   // ---------- Map geometry ----------
@@ -506,12 +511,14 @@
     const crowded = [];
     for (const p of P) {
       const label = fmtNum(p.d.value);
-      const w = Math.max(compact ? 21 : 24, textW(label, pillFont) + (compact ? 11 : 14)), h = compact ? 18 : 21;
+      const wx = weatherFor(p.d);
+      const melting = !!wx && wx.temp > 0;
+      const w = Math.max(compact ? 21 : 24, textW(label, pillFont) + (compact ? 11 : 14) + (melting ? (compact ? 8 : 9) : 0)), h = compact ? 18 : 21;
       p.sx = Math.max(w / 2 + 2, Math.min(cw - w / 2 - 2, p.sx));
       p.sy = Math.max(h / 2 + 2, Math.min(ch - h / 2 - 2, p.sy));
       const box = pillBox(p.sx, p.sy, w, h);
-      if (!overlaps(box, boxes)) { boxes.push(box); placed.push({ p, label, w, h, px: p.sx, py: p.sy, box }); }
-      else crowded.push({ p, label, w, h });
+      if (!overlaps(box, boxes)) { boxes.push(box); placed.push({ p, label, w, h, melting, px: p.sx, py: p.sy, box }); }
+      else crowded.push({ p, label, w, h, melting });
     }
     // Pass 1b: crowded stations get their pill nudged aside, with a short leader line to the station
     for (const it of crowded) {
@@ -597,7 +604,9 @@
       g.append('rect').attr('class', 'st-hit').attr('x', -it.w / 2 - 6).attr('y', -it.h / 2 - 6).attr('width', it.w + 12).attr('height', it.h + 12);
       g.append('rect').attr('class', 'st-pill' + (p.d.prev ? ' prev' : '')).attr('x', -it.w / 2).attr('y', -it.h / 2)
         .attr('width', it.w).attr('height', it.h).attr('rx', it.h / 2);
-      g.append('text').attr('class', 'st-val').attr('y', 0.5).style('font-size', `${pillPx}px`).text(it.label);
+      const tv = g.append('text').attr('class', 'st-val').attr('y', 0.5).style('font-size', `${pillPx}px`);
+      tv.append('tspan').text(it.label);
+      if (it.melting) tv.append('tspan').attr('class', 'st-melt').attr('dx', 1.5).text('\u25BC');
       g.on('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && !pinned) showStationTip(p.d, false); })
         .on('pointerleave', (ev) => { if (ev.pointerType === 'mouse' && !pinned) hideTip(); })
         .on('click', (ev) => { ev.stopPropagation(); selectStation(p.d.code); })
@@ -759,6 +768,15 @@
 
   }
 
+  function renderMeltKey() {
+    const key = $('melt-key');
+    const any = model && model.stations.some((d) => { const w = weatherFor(d); return w && w.temp > 0; });
+    key.hidden = !any;
+    if (!any) return;
+    key.innerHTML = '';
+    key.append(el('span', 'mk', '\u25BC'), document.createTextNode(` ${T('meltKey')}`));
+  }
+
   function renderMissing() {
     const ms = $('missing');
     if (model.missing.length) { ms.textContent = T('missing') + model.missing.join(', ') + '.'; ms.hidden = false; }
@@ -793,7 +811,7 @@
       if (lang === 'en') u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang');
       history.replaceState(null, '', u);
       renderText();
-      if (model) { renderMissing(); renderLegend(); drawOverlay(); }
+      if (model) { renderMissing(); renderLegend(); renderMeltKey(); drawOverlay(); }
       if (pinned) showStationTip(pinned.st, true);
     }));
     svg.on('click', onMapClick);
