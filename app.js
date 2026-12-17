@@ -572,7 +572,7 @@
       const b = { x0: sx - w / 2 - 3, x1: sx + w / 2 + 3, y0: sy - 8, y1: sy + 8 };
       if (b.x0 < 0 || b.x1 > cw || b.y0 < 0 || b.y1 > ch || overlaps(b, boxes)) continue;
       boxes.push(b);
-      gl.append('text').attr('class', 'contour-label').attr('x', sx).attr('y', sy).attr('text-anchor', 'middle').attr('dominant-baseline', 'central').text(t);
+      gl.append('text').attr('class', 'contour-label').attr('x', sx).attr('y', sy).attr('text-anchor', 'middle').attr('dy', '0.35em').text(t);
     }
 
     // Names layer, then stations (stations on top)
@@ -580,7 +580,7 @@
     for (const n of names) {
       const x = n.anchor === 'start' ? n.b.x0 : n.anchor === 'end' ? n.b.x1 : (n.b.x0 + n.b.x1) / 2;
       gn.append('text').attr('class', 'st-name').attr('x', x).attr('y', (n.b.y0 + n.b.y1) / 2)
-        .attr('text-anchor', n.anchor).attr('dominant-baseline', 'central').text(n.it.p.d.name);
+        .attr('text-anchor', n.anchor).attr('dy', '0.35em').text(n.it.p.d.name);
     }
 
     const gs = gOverlay.append('g');
@@ -598,9 +598,9 @@
       g.append('rect').attr('class', 'st-hit').attr('x', -it.w / 2 - 6).attr('y', -it.h / 2 - 6).attr('width', it.w + 12).attr('height', it.h + 12);
       g.append('rect').attr('class', 'st-pill' + (p.d.prev ? ' prev' : '')).attr('x', -it.w / 2).attr('y', -it.h / 2)
         .attr('width', it.w).attr('height', it.h).attr('rx', it.h / 2);
-      const tv = g.append('text').attr('class', 'st-val').attr('y', 0.5).style('font-size', `${pillPx}px`);
+      const tv = g.append('text').attr('class', 'st-val').attr('y', 0).attr('dy', '0.35em').style('font-size', `${pillPx}px`);
       tv.append('tspan').text(it.label);
-      if (it.melting) tv.append('tspan').attr('class', 'st-melt').attr('dx', 1.5).text('\u25BC');
+      if (it.melting) tv.append('tspan').attr('class', 'st-melt').attr('dx', 1.5).attr('dy', '-0.2em').text('\u25BC');
       g.on('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && !pinned) showStationTip(p.d, false); })
         .on('pointerleave', (ev) => { if (ev.pointerType === 'mouse' && !pinned) hideTip(); })
         .on('click', (ev) => { ev.stopPropagation(); selectStation(p.d.code); })
