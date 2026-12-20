@@ -630,7 +630,8 @@
       dl.append(document.createTextNode(`${T('change')}: `), el('span', `delta ${deltaClass(d.delta)}`, `${deltaArrow(d.delta)}${fmtDelta(d.delta)} cm`));
       tip.append(dl);
     }
-    if (isStaleDay(d.day) || d.prev) tip.append(el('div', 't-stale', T('asOf', fmtShortDay(d.day))));
+    // Only when this station alone is behind; if all data is old the header warning already says so
+    if ((isStaleDay(d.day) || d.prev) && !isStaleDay(model.newest)) tip.append(el('div', 't-stale', T('asOf', fmtShortDay(d.day))));
     const w = weatherFor(d);
     if (w) {
       const box = el('div', 't-wx');
