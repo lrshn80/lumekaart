@@ -729,6 +729,8 @@
     else if (isStaleDay(model.newest)) msg = T('stale', fmtShortDay(model.newest));
     if (msg) { badge.innerHTML = warnIcon; badge.append(document.createTextNode(msg)); badge.hidden = false; }
     else badge.hidden = true;
+    // The warning already names the date, so the 'Mõõdetud' line would only repeat it
+    $('obs').hidden = !!msg && st.length > 0 && isStaleDay(model.newest) && !offline;
 
     // Chips (tinted like the badge when the snow data is outdated)
     $('chips').classList.toggle('stale', !!st.length && isStaleDay(model.newest));
