@@ -71,7 +71,8 @@ body {
 
 /* Header */
 .top { display: flex; align-items: center; gap: 12px 20px; margin-bottom: 14px; }
-.top .brand { flex: 1 1 auto; min-width: 0; }
+.top .brand { flex: 0 0 auto; min-width: 0; }
+.top .lang { margin-left: auto; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand-mark { width: 40px; height: 40px; flex: none; }
 .brand-mark rect { fill: var(--accent); }
@@ -93,7 +94,7 @@ h1 { margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; font
 .lang button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
 .lang button:focus-visible, 
 /* Status */
-.status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; }
+.status { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; }
 .obs { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .obs-label { color: var(--ink-2); font-size: 14px; }
 .obs-time { font-size: 16px; font-weight: 700; }
@@ -192,7 +193,7 @@ h1 { margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; font
 
 @media (max-width: 900px) and (min-width: 561px) {
   .top { flex-wrap: wrap; }
-  .status { order: 3; width: 100%; justify-content: flex-start; }
+  .status { order: 3; flex: 1 1 100%; width: 100%; justify-content: flex-start; }
 }
 
 @media (max-width: 560px) {
@@ -200,7 +201,7 @@ h1 { margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; font
   h1 { font-size: 22px; }
   .top { flex-wrap: wrap; margin-bottom: 12px; }
   .top .brand { flex: 1 1 0; }
-  .status { order: 3; width: 100%; justify-content: flex-start; }
+  .status { order: 3; flex: 1 1 100%; width: 100%; justify-content: flex-start; }
   .obs-label { font-size: 13px; }
   .obs-time { font-size: 15px; }
   .brand-mark { width: 36px; height: 36px; }
