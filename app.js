@@ -44,10 +44,10 @@
       noSnow: 'lund pole',
       noSnowAnywhere: 'Lund pole',
       nMore: (n) => `+${n}`,
-      prevDay: 'eelmise päeva näit',
       missing: 'Andmed puuduvad: ',
       measuredAt: 'mõõdetud',
-      stale: 'Andmed on vanemad kui ööpäev',
+      stale: (d) => `Lumeandmed on ${d} seisuga, uuemaid pole veel avaldatud`,
+      asOf: (d) => `${d} seisuga`,
       offline: 'Andmeid ei õnnestunud uuendada, näitan viimati laaditud seisu',
       noData: 'Andmed puuduvad',
       cm: 'cm',
@@ -75,10 +75,10 @@
       noSnow: 'no snow',
       noSnowAnywhere: 'No snow',
       nMore: (n) => `+${n}`,
-      prevDay: 'previous day reading',
       missing: 'No current data: ',
       measuredAt: 'measured',
-      stale: 'Data is more than a day old',
+      stale: (d) => `Snow data is from ${d}, nothing newer has been published yet`,
+      asOf: (d) => `as of ${d}`,
       offline: 'Could not refresh, showing the last loaded data',
       noData: 'No data available',
       cm: 'cm',
@@ -129,6 +129,8 @@
   };
   const deltaArrow = (v) => { const c = deltaClass(v); return c === 'up' ? '\u25B2 ' : c === 'down' ? '\u25BC ' : ''; };
   const deltaClass = (v) => { const r = Math.round(v * 10) / 10; return r > 0 ? 'up' : r < 0 ? 'down' : 'flat'; };
+  // A reading counts as outdated when it was measured before yesterday morning (Tallinn date)
+  const isStaleDay = (k) => model && k < model.today - STALE_AFTER_DAYS;
   const fmtShortDay = (k) => new Intl.DateTimeFormat(locale(), { timeZone: 'UTC', day: 'numeric', month: lang === 'et' ? 'numeric' : 'short' }).format(new Date(k * DAY));
 
   // ---------- DOM ----------
@@ -596,9 +598,9 @@
         g.append('circle').attr('class', 'st-anchor').attr('cx', lx).attr('cy', ly).attr('r', 2.5);
       }
       g.append('rect').attr('class', 'st-hit').attr('x', -it.w / 2 - 6).attr('y', -it.h / 2 - 6).attr('width', it.w + 12).attr('height', it.h + 12);
-      g.append('rect').attr('class', 'st-pill' + (p.d.prev ? ' prev' : '')).attr('x', -it.w / 2).attr('y', -it.h / 2)
+      g.append('rect').attr('class', 'st-pill' + (isStaleDay(p.d.day) || p.d.prev ? ' stale' : '')).attr('x', -it.w / 2).attr('y', -it.h / 2)
         .attr('width', it.w).attr('height', it.h).attr('rx', it.h / 2);
-      const tv = g.append('text').attr('class', 'st-val').attr('y', 0).attr('dy', '0.35em').style('font-size', `${pillPx}px`);
+      const tv = g.append('text').attr('class', 'st-val' + (isStaleDay(p.d.day) || p.d.prev ? ' stale' : '')).attr('y', 0).attr('dy', '0.35em').style('font-size', `${pillPx}px`);
       tv.append('tspan').text(it.label);
       if (it.melting) tv.append('tspan').attr('class', 'st-melt').attr('dx', 1.5).attr('dy', '-0.2em').text('\u25BC');
       g.on('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && !pinned) showStationTip(p.d, false); })
@@ -628,7 +630,7 @@
       dl.append(document.createTextNode(`${T('change')}: `), el('span', `delta ${deltaClass(d.delta)}`, `${deltaArrow(d.delta)}${fmtDelta(d.delta)} cm`));
       tip.append(dl);
     }
-    if (d.prev) tip.append(el('div', 't-sub', `${T('prevDay')} (${fmtShortDay(d.day)})`));
+    if (isStaleDay(d.day) || d.prev) tip.append(el('div', 't-stale', T('asOf', fmtShortDay(d.day))));
     const w = weatherFor(d);
     if (w) {
       const box = el('div', 't-wx');
@@ -724,11 +726,12 @@
     let msg = null;
     if (!st.length) msg = offline ? T('offline') : T('noData');
     else if (offline) msg = T('offline');
-    else if (model.newest < model.today - STALE_AFTER_DAYS) msg = T('stale');
+    else if (isStaleDay(model.newest)) msg = T('stale', fmtShortDay(model.newest));
     if (msg) { badge.innerHTML = warnIcon; badge.append(document.createTextNode(msg)); badge.hidden = false; }
     else badge.hidden = true;
 
-    // Chips
+    // Chips (tinted like the badge when the snow data is outdated)
+    $('chips').classList.toggle('stale', !!st.length && isStaleDay(model.newest));
     if (st.length) {
       const mx = d3.max(st, (d) => d.value);
       const top = st.filter((d) => d.value === mx);
